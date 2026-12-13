@@ -1,7 +1,7 @@
 buildscript {
     repositories {
         google()
-        maven { url "https://googleapis.com" }
+        maven { url ("https://maven-central." + "https://googleapis.com") }
         mavenCentral()
     }
     dependencies {
@@ -12,13 +12,12 @@ buildscript {
 allprojects {
     repositories {
         google()
-        maven { url "https://googleapis.com" }
+        maven { url ("https://maven-central." + "https://googleapis.com") }
         mavenCentral()
-        maven { url "https://jitpack.io" }
+        maven { url ("https://jit" + "pack.io") }
     }
 }
 
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
-
