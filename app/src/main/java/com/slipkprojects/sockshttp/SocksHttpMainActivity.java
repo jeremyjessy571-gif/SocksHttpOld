@@ -191,8 +191,90 @@ public class SocksHttpMainActivity extends BaseActivity
 		LocalBroadcastManager.getInstance(this)
 			.registerReceiver(mActivityReceiver, filter);
 			
-		doUpdateLayout();
-	}
+		
+	
+	
+     doUpdateLayout();
+     showPanelLoginDialog();
+}
+	    private void showPanelLoginDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Jessy Fast VIP - Login");
+        builder.setCancelable(false);
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(50, 30, 50, 10);
+
+        final EditText userBox = new EditText(this);
+        userBox.setHint("Username (e.g. Jessy)");
+        layout.addView(userBox);
+
+        final EditText passBox = new EditText(this);
+        passBox.setHint("Password");
+        passBox.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(passBox);
+
+        builder.setView(layout);
+        builder.setPositiveButton("LOGIN & SYNC", (dialog, which) -> {
+            verifyWithPanel(userBox.getText().toString().trim(), passBox.getText().toString().trim());
+        });
+        builder.show();
+    }
+
+    private void verifyWithPanel(final String username, final String password) {
+        new Thread(() -> {
+            try {
+                String deviceId = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+                java.net.URL url = new java.net.URL("https://exoticvip." + "infinityfree.me/api.php");
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+
+                String postData = "username=" + java.net.URLEncoder.encode(username, "UTF-8")
+                        + "&password=" + java.net.URLEncoder.encode(password, "UTF-8")
+                        + "&device_id=" + java.net.URLEncoder.encode(deviceId, "UTF-8");
+
+                java.io.OutputStream os = conn.getOutputStream();
+                os.write(postData.getBytes("UTF-8"));
+                os.close();
+
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+
+                org.json.JSONObject res = new org.json.JSONObject(sb.toString());
+                runOnUiThread(() -> {
+                    try {
+                        if ("success".equals(res.getString("status"))) {
+                            org.json.JSONArray configs = res.getJSONArray("configs");
+                            if (configs.length() > 0) {
+                                org.json.JSONObject srv = configs.getJSONObject(0);
+                                SharedPreferences.Editor ed = mConfig.getPrefsPrivate().edit();
+                                ed.putString(Settings.SERVIDOR_KEY, srv.getString("ssh_host"));
+                                ed.putString(Settings.SERVIDOR_PORTA_KEY, String.valueOf(srv.getInt("ssh_port")));
+                                ed.putString(Settings.USUARIO_KEY, srv.getString("ssh_user"));
+                                ed.putString(Settings.SENHA_KEY, srv.getString("ssh_pass"));
+                                ed.putString(Settings.CUSTOM_PAYLOAD_KEY, srv.getString("payload"));
+                                ed.apply();
+                                doUpdateLayout();
+                                Toast.makeText(this, "Synced! Expires: " + res.getString("expiry"), Toast.LENGTH_LONG).show();
+                            }
+                        } else {
+                            Toast.makeText(this, res.getString("message"), Toast.LENGTH_LONG).show();
+                            showPanelLoginDialog();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Panel Connection Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
 
 
 	/**
